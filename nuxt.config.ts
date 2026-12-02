@@ -1,15 +1,21 @@
 // https://nuxt.com/docs/api/configuration/nuxt-config
 export default defineNuxtConfig({
+  ssr: false,
+
   modules: [
     '@nuxt/eslint',
     '@nuxt/ui'
   ],
 
   devtools: {
-    enabled: true
+    enabled: false
   },
 
   css: ['~/assets/css/main.css'],
+
+  nitro: {
+    preset: 'static'
+  },
 
   routeRules: {
     '/': { prerender: true }
@@ -26,7 +32,6 @@ export default defineNuxtConfig({
 
   runtimeConfig: {
     public: {
-      // apiBase: process.env.NUXT_PUBLIC_API_BASE || 'http://127.0.0.1:8000/api/v1'
       apiBase: process.env.NUXT_PUBLIC_API_BASE || 'https://api.dro.ug/api/v1'
     }
   }
