@@ -125,7 +125,7 @@ interface User {
   id: number
   name: string
   email: string
-  role: 'patient' | 'doctor' | 'admin' | 'super_admin'
+  role: 'patient' | 'doctor' | 'admin' | 'super_admin' | 'receptionist'
   permissions?: string[]
   is_super_admin?: boolean
   phone?: string

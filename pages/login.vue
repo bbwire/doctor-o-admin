@@ -81,12 +81,12 @@ const onSubmit = async () => {
     await login(state.email, state.password)
     await fetchUser()
 
-    const adminRoles = ['admin', 'super_admin']
-    if (!user.value || !adminRoles.includes(user.value.role)) {
+    const portalRoles = ['admin', 'super_admin', 'receptionist']
+    if (!user.value || !portalRoles.includes(user.value.role)) {
       await logout()
       toast.add({
         title: 'Access denied',
-        description: 'Admin access required to use this dashboard.',
+        description: 'An admin or receptionist account is required to use this portal.',
         color: 'red'
       })
       return

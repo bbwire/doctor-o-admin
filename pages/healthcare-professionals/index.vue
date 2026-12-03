@@ -50,6 +50,7 @@
         <template #user-data="{ row }">
           <span class="text-gray-900 dark:text-white">{{ row.user?.name || '—' }}</span>
           <span class="block text-sm text-gray-500 dark:text-gray-400">{{ row.user?.email }}</span>
+          <span v-if="row.user?.phone" class="block text-sm text-gray-500 dark:text-gray-400">{{ row.user.phone }}</span>
         </template>
         <template #institution-data="{ row }">
           {{ row.institution?.name || '—' }}

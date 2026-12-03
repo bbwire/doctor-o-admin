@@ -1,13 +1,32 @@
-export default defineNuxtRouteMiddleware(async () => {
+export default defineNuxtRouteMiddleware(async (to) => {
   const { user, restoreSession, clearAuth } = useAuth()
 
   if (!user.value) {
     await restoreSession()
   }
 
-  const adminRoles = ['admin', 'super_admin']
-  if (!user.value || !adminRoles.includes(user.value.role)) {
+  const portalRoles = ['admin', 'super_admin', 'receptionist']
+  if (!user.value || !portalRoles.includes(user.value.role)) {
     clearAuth()
     return navigateTo('/login')
   }
+
+  if (user.value.role === 'receptionist' && !isReceptionPath(to.path)) {
+    return navigateTo('/')
+  }
 })
+
+const RECEPTION_PATHS = [
+  /^\/$/,
+  /^\/waiting-room$/,
+  /^\/book$/,
+  /^\/patients$/,
+  /^\/patients\/\d+$/,
+  /^\/doctors$/,
+  /^\/doctors\/\d+$/,
+  /^\/notifications$/
+]
+
+function isReceptionPath (path: string) {
+  return RECEPTION_PATHS.some(pattern => pattern.test(path))
+}

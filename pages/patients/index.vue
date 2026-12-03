@@ -6,12 +6,17 @@
           Patients
         </h1>
         <p class="text-gray-600 dark:text-gray-300">
-          Add, edit, and manage patients. Chronic diseases are visible in patient profile and to doctors during consultations.
+          {{ isReceptionist ? 'Registered patients you can book and link to a doctor.' : 'Add, edit, and manage patients. Chronic diseases are visible in patient profile and to doctors during consultations.' }}
         </p>
       </div>
-      <UButton to="/patients/create" icon="i-lucide-plus" size="sm">
-        Add patient
-      </UButton>
+      <div class="flex gap-2">
+        <UButton v-if="isReceptionist" to="/book" icon="i-lucide-calendar-plus" size="sm">
+          Book patient
+        </UButton>
+        <UButton v-else to="/patients/create" icon="i-lucide-plus" size="sm">
+          Add patient
+        </UButton>
+      </div>
     </div>
 
     <UCard :ui="{ background: 'bg-white dark:bg-gray-900', ring: 'ring-1 ring-gray-200 dark:ring-gray-800' }">
@@ -55,12 +60,21 @@
             @click="navigateTo(`/patients/${row.id}`)"
           />
           <UButton
+            v-if="isReceptionist"
+            icon="i-lucide-calendar-plus"
+            size="sm"
+            variant="ghost"
+            @click="navigateTo(`/book?patient=${row.id}`)"
+          />
+          <UButton
+            v-if="!isReceptionist"
             icon="i-lucide-edit"
             size="sm"
             variant="ghost"
             @click="navigateTo(`/patients/${row.id}`)"
           />
           <UButton
+            v-if="!isReceptionist"
             icon="i-lucide-trash-2"
             size="sm"
             variant="ghost"
@@ -110,8 +124,8 @@ definePageMeta({
   middleware: 'auth-admin'
 })
 
-const config = useRuntimeConfig()
 const { get, del } = useAdminApi()
+const { isReceptionist } = usePortalAccess()
 const toast = useToast()
 
 const search = ref('')
@@ -140,18 +154,11 @@ async function fetchPatients () {
   try {
     const params: Record<string, string> = {
       page: page.value.toString(),
-      per_page: '15',
-      role: 'patient'
+      per_page: '15'
     }
     if (search.value) params.search = search.value
 
-    const response = await $fetch<{ data?: any[]; meta?: { total?: number } }>(`/admin/users?${new URLSearchParams(params)}`, {
-      baseURL: config.public.apiBase,
-      headers: {
-        Authorization: `Bearer ${useCookie('auth_token').value || ''}`,
-        Accept: 'application/json'
-      }
-    })
+    const response = await get<{ data?: any[]; meta?: { total?: number } }>('admin/patients', { query: params })
 
     const data = response?.data ?? []
     const meta = response?.meta ?? {}

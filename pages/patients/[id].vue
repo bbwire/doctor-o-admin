@@ -11,18 +11,28 @@
             Patient details
           </h1>
           <p class="text-gray-600 dark:text-gray-300">
-            View and edit patient profile and chronic conditions
+            {{ isReceptionist ? 'Registered patient' : 'View and edit patient profile and chronic conditions' }}
           </p>
         </div>
       </div>
-      <UButton
-        v-if="user && !editing"
-        icon="i-lucide-edit"
-        size="sm"
-        @click="editing = true"
-      >
-        Edit
-      </UButton>
+      <div class="flex gap-2">
+        <UButton
+          v-if="user && isReceptionist"
+          icon="i-lucide-calendar-plus"
+          size="sm"
+          :to="`/book?patient=${user.id}`"
+        >
+          Book
+        </UButton>
+        <UButton
+          v-if="user && !editing && !isReceptionist"
+          icon="i-lucide-edit"
+          size="sm"
+          @click="editing = true"
+        >
+          Edit
+        </UButton>
+      </div>
     </div>
 
     <UAlert
@@ -99,7 +109,7 @@
               </dd>
             </div>
           </dl>
-          <div v-if="!editing" class="mt-4 border-t border-gray-200 pt-4 dark:border-gray-800">
+          <div v-if="!editing && !isReceptionist" class="mt-4 border-t border-gray-200 pt-4 dark:border-gray-800">
             <h3 class="text-sm font-medium text-gray-700 dark:text-gray-300 mb-2">Top-up credit</h3>
             <p class="text-xs text-gray-500 dark:text-gray-400 mb-3">Add wallet credit for this patient.</p>
             <form class="flex flex-wrap items-end gap-2" @submit.prevent="submitTopUp">
@@ -165,6 +175,7 @@ const route = useRoute()
 const router = useRouter()
 const toast = useToast()
 const { get, patch, post } = useAdminApi()
+const { isReceptionist } = usePortalAccess()
 const { options: chronicDiseaseOptions } = useChronicDiseases()
 
 const userId = computed(() => route.params.id)
@@ -209,7 +220,7 @@ async function fetchUser () {
   loading.value = true
   errorMessage.value = ''
   try {
-    const data = await get(`admin/users/${userId.value}`)
+    const data = await get(`admin/patients/${userId.value}`)
     const u = data?.data ?? data
     if (u?.role !== 'patient') {
       await router.replace(`/users/${userId.value}`)

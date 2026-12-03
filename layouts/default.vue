@@ -66,6 +66,28 @@
               Professionals
             </NuxtLink>
           </li>
+          <li v-if="can('view_waiting_room')">
+            <NuxtLink
+              to="/waiting-room"
+              class="flex items-center gap-3 rounded-xl px-3 py-2.5 text-sm font-medium transition-colors"
+              :class="navLinkClass('/waiting-room')"
+              @click="sidebarOpen = false"
+            >
+              <UIcon name="i-lucide-clock" class="h-4 w-4 shrink-0" />
+              Waiting room
+            </NuxtLink>
+          </li>
+          <li v-if="can('book_patients')">
+            <NuxtLink
+              to="/book"
+              class="flex items-center gap-3 rounded-xl px-3 py-2.5 text-sm font-medium transition-colors"
+              :class="navLinkClass('/book')"
+              @click="sidebarOpen = false"
+            >
+              <UIcon name="i-lucide-calendar-plus" class="h-4 w-4 shrink-0" />
+              Book patient
+            </NuxtLink>
+          </li>
           <li v-if="can('manage_consultations')">
             <NuxtLink
               to="/consultations"
@@ -110,7 +132,7 @@
               Users
             </NuxtLink>
           </li>
-          <li v-if="can('manage_users')">
+          <li v-if="can('view_patients')">
             <NuxtLink
               to="/patients"
               class="flex items-center gap-3 rounded-xl px-3 py-2.5 text-sm font-medium transition-colors"
@@ -119,6 +141,17 @@
             >
               <UIcon name="i-lucide-circle-user" class="h-4 w-4 shrink-0" />
               Patients
+            </NuxtLink>
+          </li>
+          <li v-if="isReceptionist">
+            <NuxtLink
+              to="/doctors"
+              class="flex items-center gap-3 rounded-xl px-3 py-2.5 text-sm font-medium transition-colors"
+              :class="navLinkClass('/doctors')"
+              @click="sidebarOpen = false"
+            >
+              <UIcon name="i-lucide-stethoscope" class="h-4 w-4 shrink-0" />
+              Doctors
             </NuxtLink>
           </li>
           <li v-if="can('manage_finance')">
@@ -208,21 +241,13 @@
 
 <script setup lang="ts">
 const { user, logout, clearAuth } = useAuth()
+const { can, isReceptionist } = usePortalAccess()
 const router = useRouter()
 const toast = useToast()
 const route = useRoute()
 const theme = useState('theme')
 const isDark = computed(() => theme.value === 'dark')
 const sidebarOpen = ref(false)
-
-/** Super admin has all permissions; admin has permission-based access. */
-function can (permission: string) {
-  const u = user.value
-  if (!u) return false
-  if (u.is_super_admin || u.role === 'super_admin') return true
-  if (u.role !== 'admin') return false
-  return Array.isArray(u.permissions) && u.permissions.includes(permission)
-}
 
 function isActive (path) {
   const p = route.path
@@ -240,6 +265,9 @@ function navLinkClass (path) {
 const currentPageTitle = computed(() => {
   const path = route.path
   if (path === '/') return 'Dashboard'
+  if (path.startsWith('/waiting-room')) return 'Waiting room'
+  if (path.startsWith('/book')) return 'Book patient'
+  if (path.startsWith('/doctors')) return 'Doctors'
   if (path.startsWith('/patients')) return 'Patients'
   if (path.startsWith('/users')) return 'Users'
   if (path.startsWith('/institutions')) return 'Institutions'
@@ -277,21 +305,25 @@ onMounted(async () => {
   }
 })
 
-const userMenuItems = [
-  [{
-    label: 'Users',
-    icon: 'i-lucide-users',
-    to: '/users'
-  }],
-  [{
+const userMenuItems = computed(() => {
+  const groups = []
+  if (!isReceptionist.value) {
+    groups.push([{
+      label: 'Users',
+      icon: 'i-lucide-users',
+      to: '/users'
+    }])
+  }
+  groups.push([{
     label: 'Sign out',
     icon: 'i-lucide-log-out',
     click: async () => {
       await logout()
       await router.push('/login')
     }
-  }]
-]
+  }])
+  return groups
+})
 
 // Idle timeout: after 30 min inactivity, clear session and redirect to login
 let stopIdle = null

@@ -112,7 +112,8 @@ const permissionOptions = ref([])
 
 const roleOptions = [
   { label: 'Admin', value: 'admin' },
-  { label: 'Super Admin', value: 'super_admin' }
+  { label: 'Super Admin', value: 'super_admin' },
+  { label: 'Receptionist', value: 'receptionist' }
 ]
 
 const errorMessage = ref('')

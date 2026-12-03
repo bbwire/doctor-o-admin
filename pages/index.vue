@@ -1,5 +1,53 @@
 <template>
   <div class="space-y-6">
+    <template v-if="isReceptionist">
+      <div>
+        <h1 class="text-2xl font-bold text-gray-900 dark:text-white">
+          Reception desk
+        </h1>
+        <p class="text-gray-600 dark:text-gray-300">
+          See who is waiting, book registered patients, and link them to a doctor.
+        </p>
+      </div>
+      <UAlert
+        v-if="errorMessage"
+        icon="i-lucide-alert-triangle"
+        color="red"
+        variant="soft"
+        :title="errorMessage"
+      />
+
+      <div class="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+        <NuxtLink to="/waiting-room" class="block">
+          <div class="rounded-xl border border-gray-200 bg-white p-5 transition hover:border-primary-500 hover:shadow dark:border-gray-800 dark:bg-gray-900 dark:hover:border-primary-400">
+            <p class="text-sm font-medium text-gray-600 dark:text-gray-400">Waiting room</p>
+            <p class="mt-1 text-2xl font-bold text-gray-900 dark:text-white">{{ reception.waiting }}</p>
+            <p class="mt-2 text-xs text-gray-500 dark:text-gray-400">Patients waiting for a doctor</p>
+          </div>
+        </NuxtLink>
+        <NuxtLink to="/patients" class="block">
+          <div class="rounded-xl border border-gray-200 bg-white p-5 transition hover:border-primary-500 hover:shadow dark:border-gray-800 dark:bg-gray-900 dark:hover:border-primary-400">
+            <p class="text-sm font-medium text-gray-600 dark:text-gray-400">Registered patients</p>
+            <p class="mt-1 text-2xl font-bold text-gray-900 dark:text-white">{{ reception.patients }}</p>
+            <p class="mt-2 text-xs text-gray-500 dark:text-gray-400">Patient records you can book</p>
+          </div>
+        </NuxtLink>
+        <NuxtLink to="/doctors" class="block">
+          <div class="rounded-xl border border-gray-200 bg-white p-5 transition hover:border-primary-500 hover:shadow dark:border-gray-800 dark:bg-gray-900 dark:hover:border-primary-400">
+            <p class="text-sm font-medium text-gray-600 dark:text-gray-400">Doctors</p>
+            <p class="mt-1 text-2xl font-bold text-gray-900 dark:text-white">Profiles and contacts</p>
+            <p class="mt-2 text-xs text-gray-500 dark:text-gray-400">Phone and email for each doctor</p>
+          </div>
+        </NuxtLink>
+      </div>
+
+      <div class="flex flex-wrap gap-2">
+        <UButton to="/book" icon="i-lucide-calendar-plus">Book a patient</UButton>
+        <UButton to="/waiting-room" variant="outline" icon="i-lucide-clock">Open waiting room</UButton>
+      </div>
+    </template>
+
+    <template v-else>
     <div>
       <h1 class="text-2xl font-bold text-gray-900 dark:text-white">
         Admin Dashboard
@@ -192,6 +240,7 @@
         </p>
       </UCard>
     </div>
+    </template>
   </div>
 </template>
 
@@ -201,7 +250,10 @@ definePageMeta({
 })
 
 const { fetchDashboardSummary, get, downloadBlob } = useAdminApi()
+const { isReceptionist } = usePortalAccess()
 const toast = useToast()
+
+const reception = ref({ waiting: 0, patients: 0 })
 
 const summary = ref({
   users: 0,
@@ -244,6 +296,26 @@ async function exportClinicalSummaries (format) {
 }
 
 onMounted(async () => {
+  if (isReceptionist.value) {
+    loading.value = true
+    errorMessage.value = ''
+    try {
+      const [waitingRes, patientsRes] = await Promise.all([
+        get('admin/waiting-room', { query: { page: '1', per_page: '1' } }),
+        get('admin/patients', { query: { page: '1', per_page: '1' } })
+      ])
+      reception.value = {
+        waiting: waitingRes?.meta?.total ?? 0,
+        patients: patientsRes?.meta?.total ?? 0
+      }
+    } catch (e) {
+      errorMessage.value = e?.data?.message || 'Failed to load the reception desk.'
+    } finally {
+      loading.value = false
+    }
+    return
+  }
+
   loading.value = true
   errorMessage.value = ''
   try {
