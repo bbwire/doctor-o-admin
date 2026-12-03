@@ -165,7 +165,7 @@ async function fetchPatients () {
     patients.value = Array.isArray(data) ? data : []
     total.value = typeof meta.total === 'number' ? meta.total : patients.value.length
   } catch (error: any) {
-    errorMessage.value = error?.data?.message || 'Failed to fetch patients.'
+    errorMessage.value = adminApiError(error, 'Failed to fetch patients.')
   } finally {
     loading.value = false
   }

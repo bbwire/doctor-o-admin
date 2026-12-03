@@ -309,7 +309,7 @@ onMounted(async () => {
         patients: patientsRes?.meta?.total ?? 0
       }
     } catch (e) {
-      errorMessage.value = e?.data?.message || 'Failed to load the reception desk.'
+      errorMessage.value = adminApiError(e, 'Failed to load the reception desk.')
     } finally {
       loading.value = false
     }

@@ -82,7 +82,7 @@ async function fetchList () {
     rows.value = Array.isArray(res?.data) ? res.data : []
     total.value = typeof res?.meta?.total === 'number' ? res.meta.total : rows.value.length
   } catch (e) {
-    errorMessage.value = e?.data?.message || 'Failed to load doctors.'
+    errorMessage.value = adminApiError(e, 'Failed to load doctors.')
   } finally {
     loading.value = false
   }

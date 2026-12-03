@@ -138,15 +138,20 @@ async function fetchDoctors () {
     form.doctor_id = ''
     return
   }
-  const res = await get('admin/doctors', {
-    query: {
-      per_page: '100',
-      speciality: form.category,
-      is_active: '1',
-      is_approved: '1'
-    }
-  })
-  const data = Array.isArray(res?.data) ? res.data : []
+  let data = []
+  try {
+    const res = await get('admin/doctors', {
+      query: {
+        per_page: '100',
+        speciality: form.category,
+        is_active: '1',
+        is_approved: '1'
+      }
+    })
+    data = Array.isArray(res?.data) ? res.data : []
+  } catch (e) {
+    errorMessage.value = adminApiError(e, 'Failed to load doctors.')
+  }
   doctorOptions.value = options.concat(data.map(doctor => ({
     value: doctor.user_id,
     label: `${doctor.user?.name || 'Doctor'} · ${doctor.speciality || 'Speciality'} · ${doctor.user?.phone || doctor.user?.email || 'No contact'}`
@@ -182,7 +187,7 @@ async function onSubmit () {
   } catch (e) {
     const errors = e?.data?.errors
     const first = errors && typeof errors === 'object' ? Object.values(errors)[0] : null
-    errorMessage.value = (Array.isArray(first) && first[0]) || e?.data?.message || 'Could not book this patient.'
+    errorMessage.value = (Array.isArray(first) && first[0]) || adminApiError(e, 'Could not book this patient.')
   } finally {
     saving.value = false
   }
@@ -200,7 +205,7 @@ onMounted(async () => {
   try {
     await fetchPatients()
   } catch (e) {
-    errorMessage.value = e?.data?.message || 'Failed to load patients.'
+    errorMessage.value = adminApiError(e, 'Failed to load patients.')
   }
 })
 </script>

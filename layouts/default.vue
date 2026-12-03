@@ -224,9 +224,71 @@
             aria-label="Toggle theme"
             @click="toggleTheme"
           />
-          <UDropdown :items="userMenuItems">
-            <UAvatar :alt="user?.name || 'Admin'" size="sm" class="cursor-pointer" />
-          </UDropdown>
+          <div class="relative">
+            <button
+              type="button"
+              class="flex items-center gap-2 rounded-full border border-gray-200 bg-white py-1 pl-1 pr-2 text-left shadow-sm transition hover:bg-gray-50 dark:border-gray-700 dark:bg-gray-900 dark:hover:bg-gray-800"
+              :aria-expanded="profileMenuOpen"
+              aria-haspopup="menu"
+              aria-label="Account menu"
+              @click="profileMenuOpen = !profileMenuOpen"
+            >
+              <UAvatar :alt="user?.name || 'Admin'" size="sm" />
+              <span class="hidden min-w-0 sm:block">
+                <span class="block max-w-[9rem] truncate text-xs font-semibold text-gray-900 dark:text-white">
+                  {{ user?.name || 'Account' }}
+                </span>
+                <span class="block text-[10px] font-medium uppercase tracking-wide text-gray-500 dark:text-gray-400">
+                  {{ userRoleLabel }}
+                </span>
+              </span>
+              <UIcon name="i-lucide-chevron-down" class="h-3.5 w-3.5 shrink-0 text-gray-500" />
+            </button>
+            <button
+              v-if="profileMenuOpen"
+              type="button"
+              class="fixed inset-0 z-40 cursor-default"
+              aria-label="Close account menu"
+              @click="profileMenuOpen = false"
+            />
+            <div
+              v-if="profileMenuOpen"
+              class="absolute right-0 z-50 mt-2 w-72 rounded-xl border border-gray-200 bg-white p-2 shadow-lg dark:border-gray-700 dark:bg-gray-900"
+              role="menu"
+            >
+              <div class="px-2 py-2">
+                <p class="truncate text-sm font-semibold text-gray-900 dark:text-white">
+                  {{ user?.name || 'Account' }}
+                </p>
+                <p class="truncate text-xs text-gray-500 dark:text-gray-400">
+                  {{ user?.email }}
+                </p>
+                <p class="text-[11px] font-medium uppercase tracking-wide text-gray-400">
+                  {{ userRoleLabel }}
+                </p>
+              </div>
+              <div class="my-1 border-t border-gray-200 dark:border-gray-800" />
+              <NuxtLink
+                v-if="can('manage_users')"
+                to="/users"
+                class="flex items-center gap-2 rounded-lg px-2 py-2 text-sm text-gray-700 hover:bg-gray-100 dark:text-gray-200 dark:hover:bg-gray-800"
+                role="menuitem"
+                @click="profileMenuOpen = false"
+              >
+                <UIcon name="i-lucide-users" class="h-4 w-4" />
+                Users
+              </NuxtLink>
+              <button
+                type="button"
+                class="flex w-full items-center gap-2 rounded-lg px-2 py-2 text-left text-sm text-red-600 hover:bg-red-50 dark:text-red-400 dark:hover:bg-red-950/40"
+                role="menuitem"
+                @click="askSignOut"
+              >
+                <UIcon name="i-lucide-log-out" class="h-4 w-4" />
+                Sign out
+              </button>
+            </div>
+          </div>
         </div>
       </header>
 
@@ -236,6 +298,16 @@
         </div>
       </main>
     </div>
+
+    <AdminConfirmModal
+      v-model="signOutOpen"
+      title="Sign out?"
+      description="You will need to sign in again to use the admin portal."
+      confirm-label="Sign out"
+      confirm-variant="danger"
+      :loading="signingOut"
+      @confirm="confirmSignOut"
+    />
   </div>
 </template>
 
@@ -248,6 +320,33 @@ const route = useRoute()
 const theme = useState('theme')
 const isDark = computed(() => theme.value === 'dark')
 const sidebarOpen = ref(false)
+const profileMenuOpen = ref(false)
+const signOutOpen = ref(false)
+const signingOut = ref(false)
+
+const userRoleLabel = computed(() => {
+  const role = user.value?.role
+  if (role === 'receptionist') return 'Receptionist'
+  if (role === 'super_admin') return 'Super admin'
+  if (role === 'admin') return 'Admin'
+  return 'Account'
+})
+
+function askSignOut () {
+  profileMenuOpen.value = false
+  signOutOpen.value = true
+}
+
+async function confirmSignOut () {
+  if (signingOut.value) return
+  signingOut.value = true
+  try {
+    await logout()
+    await router.push('/login')
+  } finally {
+    signingOut.value = false
+  }
+}
 
 function isActive (path) {
   const p = route.path
@@ -303,26 +402,6 @@ onMounted(async () => {
   } catch (_) {
     recentNotifications.value = []
   }
-})
-
-const userMenuItems = computed(() => {
-  const groups = []
-  if (!isReceptionist.value) {
-    groups.push([{
-      label: 'Users',
-      icon: 'i-lucide-users',
-      to: '/users'
-    }])
-  }
-  groups.push([{
-    label: 'Sign out',
-    icon: 'i-lucide-log-out',
-    click: async () => {
-      await logout()
-      await router.push('/login')
-    }
-  }])
-  return groups
 })
 
 // Idle timeout: after 30 min inactivity, clear session and redirect to login

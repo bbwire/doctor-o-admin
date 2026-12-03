@@ -125,7 +125,7 @@ async function fetchList () {
     rows.value = Array.isArray(res?.data) ? res.data : []
     total.value = typeof res?.meta?.total === 'number' ? res.meta.total : rows.value.length
   } catch (e) {
-    errorMessage.value = e?.data?.message || 'Failed to load the waiting room.'
+    errorMessage.value = adminApiError(e, 'Failed to load the waiting room.')
   } finally {
     loading.value = false
   }
@@ -147,7 +147,7 @@ async function openLink (row) {
       label: `${doctor.user?.name || 'Doctor'} · ${doctor.user?.phone || doctor.user?.email || 'No contact'}`
     }))
   } catch (e) {
-    linkError.value = e?.data?.message || 'Failed to load doctors.'
+    linkError.value = adminApiError(e, 'Failed to load doctors.')
   }
 }
 
@@ -165,7 +165,7 @@ async function linkDoctor () {
   } catch (e) {
     const errors = e?.data?.errors
     const first = errors && typeof errors === 'object' ? Object.values(errors)[0] : null
-    linkError.value = (Array.isArray(first) && first[0]) || e?.data?.message || 'Could not link this patient.'
+    linkError.value = (Array.isArray(first) && first[0]) || adminApiError(e, 'Could not link this patient.')
   } finally {
     linking.value = false
   }

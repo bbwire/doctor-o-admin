@@ -1,6 +1,16 @@
 /**
  * Composable for admin API calls with auth. Uses runtime config and auth cookie.
  */
+/** Laravel's missing-route response, so the desk can explain a server that has not been updated. */
+export function adminApiError (error: { statusCode?: number; status?: number; data?: { message?: string } } | null | undefined, fallback: string) {
+  const status = error?.statusCode || error?.status
+  const message = error?.data?.message || ''
+  if (status === 404 || /could not be found/i.test(message)) {
+    return 'This reception desk page is not available on the API server yet. Deploy the latest API, then run php artisan route:clear if routes are cached.'
+  }
+  return message || fallback
+}
+
 export const useAdminApi = () => {
   const config = useRuntimeConfig()
   const token = useCookie<string | null>('auth_token')

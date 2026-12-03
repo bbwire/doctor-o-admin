@@ -90,7 +90,7 @@ onMounted(async () => {
     const res = await get(`admin/doctors/${route.params.id}`)
     doctor.value = res?.data ?? res
   } catch (e) {
-    errorMessage.value = e?.data?.message || 'Failed to load this doctor.'
+    errorMessage.value = adminApiError(e, 'Failed to load this doctor.')
   } finally {
     loading.value = false
   }
