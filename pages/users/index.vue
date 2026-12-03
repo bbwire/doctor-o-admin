@@ -116,7 +116,8 @@ const roleOptions = [
   { label: 'Patient', value: 'patient' },
   { label: 'Doctor', value: 'doctor' },
   { label: 'Admin', value: 'admin' },
-  { label: 'Receptionist', value: 'receptionist' }
+  { label: 'Receptionist', value: 'receptionist' },
+  { label: 'Accountant', value: 'accountant' }
 ]
 
 const columns = [
@@ -135,7 +136,8 @@ const getRoleColor = (role) => {
     doctor: 'green',
     admin: 'purple',
     super_admin: 'amber',
-    receptionist: 'teal'
+    receptionist: 'teal',
+    accountant: 'cyan'
   }
   return colors[role] || 'gray'
 }

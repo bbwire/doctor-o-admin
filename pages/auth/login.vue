@@ -81,18 +81,18 @@ const onSubmit = async () => {
     await login(state.email, state.password)
     await fetchUser()
 
-    const portalRoles = ['admin', 'super_admin', 'receptionist']
+    const portalRoles = ['admin', 'super_admin', 'receptionist', 'accountant']
     if (!user.value || !portalRoles.includes(user.value.role)) {
       await logout()
       toast.add({
         title: 'Access denied',
-        description: 'An admin or receptionist account is required to use this portal.',
+        description: 'An admin, receptionist, or accountant account is required to use this portal.',
         color: 'red'
       })
       return
     }
 
-    await router.push('/')
+    await router.push(user.value.role === 'accountant' ? '/finance' : '/')
   } catch (error) {
     toast.add({
       title: 'Unable to sign in',

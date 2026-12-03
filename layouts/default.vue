@@ -15,7 +15,7 @@
     >
       <div class="flex h-14 shrink-0 items-center justify-between border-b border-gray-200 px-4 dark:border-gray-800">
         <NuxtLink
-          to="/"
+          :to="isAccountant ? '/finance' : '/'"
           class="flex min-w-0 items-center gap-2 text-primary-600 dark:text-primary-400"
           aria-label="Dr. O Admin — Home"
         >
@@ -33,7 +33,7 @@
 
       <nav class="admin-sidebar-nav flex-1 overflow-y-auto px-3 py-4">
         <ul class="space-y-1">
-          <li>
+          <li v-if="!isAccountant">
             <NuxtLink
               to="/"
               class="flex items-center gap-3 rounded-xl px-3 py-2.5 text-sm font-medium transition-colors"
@@ -163,6 +163,17 @@
             >
               <UIcon name="i-lucide-wallet" class="h-4 w-4 shrink-0" />
               Finance
+            </NuxtLink>
+          </li>
+          <li v-if="can('manage_finance')">
+            <NuxtLink
+              to="/finance/payout-requests"
+              class="flex items-center gap-3 rounded-xl px-3 py-2.5 text-sm font-medium transition-colors"
+              :class="navLinkClass('/finance/payout-requests')"
+              @click="sidebarOpen = false"
+            >
+              <UIcon name="i-lucide-banknote" class="h-4 w-4 shrink-0" />
+              Payment requests
             </NuxtLink>
           </li>
           <li v-if="can('manage_settings')">
@@ -313,7 +324,7 @@
 
 <script setup lang="ts">
 const { user, logout, clearAuth } = useAuth()
-const { can, isReceptionist } = usePortalAccess()
+const { can, isReceptionist, isAccountant } = usePortalAccess()
 const router = useRouter()
 const toast = useToast()
 const route = useRoute()
@@ -327,6 +338,7 @@ const signingOut = ref(false)
 const userRoleLabel = computed(() => {
   const role = user.value?.role
   if (role === 'receptionist') return 'Receptionist'
+  if (role === 'accountant') return 'Accountant'
   if (role === 'super_admin') return 'Super admin'
   if (role === 'admin') return 'Admin'
   return 'Account'
@@ -358,6 +370,10 @@ function isActive (path) {
 const NAV_LINK_ACTIVE = 'bg-primary-50 text-primary-700 dark:bg-primary-900/25 dark:text-primary-300 border-l-2 border-primary-500 -ml-px pl-[11px]'
 const NAV_LINK_INACTIVE = 'text-gray-600 hover:bg-gray-100 hover:text-gray-900 dark:text-gray-400 dark:hover:bg-gray-800 dark:hover:text-gray-200'
 function navLinkClass (path) {
+  if (path === '/finance') {
+    const onOtherFinance = route.path === '/finance' || (route.path.startsWith('/finance/') && !route.path.startsWith('/finance/payout-requests'))
+    return onOtherFinance ? NAV_LINK_ACTIVE : NAV_LINK_INACTIVE
+  }
   return isActive(path) ? NAV_LINK_ACTIVE : NAV_LINK_INACTIVE
 }
 
@@ -374,6 +390,8 @@ const currentPageTitle = computed(() => {
   if (path.startsWith('/consultations')) return 'Consultations'
   if (path.startsWith('/prescriptions')) return 'Prescriptions'
   if (path.startsWith('/notifications')) return 'Notifications'
+  if (path.startsWith('/finance/payout-requests')) return 'Payment requests'
+  if (path.startsWith('/finance')) return 'Finance'
   if (path.startsWith('/audit-trail')) return 'Audit trail'
   if (path.startsWith('/settings')) return 'Settings'
   return 'Admin'
@@ -383,13 +401,17 @@ const toggleTheme = () => {
   theme.value = isDark.value ? 'light' : 'dark'
 }
 
-const recentNotifications = useState<Array<{ id: number; title: string; body?: string; read_at?: string; created_at?: string }>>('layout.recentNotifications', () => [])
+const recentNotifications = useState<Array<{ id: number; type?: string; title: string; body?: string; read_at?: string; created_at?: string }>>('layout.recentNotifications', () => [])
 const { get } = useAdminApi()
 
 const notificationMenuItems = computed(() => {
   const list = recentNotifications.value || []
   const items = list.length
-    ? list.slice(0, 5).map(n => ({ label: n.title, icon: 'i-lucide-bell', to: '/notifications' }))
+    ? list.slice(0, 5).map(n => ({
+        label: n.title,
+        icon: 'i-lucide-bell',
+        to: n.type === 'payout_requested' ? '/finance/payout-requests' : '/notifications'
+      }))
     : [{ label: 'No notifications', icon: 'i-lucide-bell-off', to: '/notifications' }]
   return [items, [{ label: 'View all', icon: 'i-lucide-list', to: '/notifications' }]]
 })
