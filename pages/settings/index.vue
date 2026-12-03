@@ -76,12 +76,9 @@
               :label="opt.label"
               :name="'pricing_by_speciality.' + opt.value"
             >
-              <UInput
-                v-model.number="form.consultations.pricing_by_speciality[opt.value]"
-                type="number"
-                min="0"
-                step="0.01"
-                placeholder="0"
+              <MoneyInput
+                v-model="form.consultations.pricing_by_speciality[opt.value]"
+                placeholder="10,000"
               />
             </UFormGroup>
           </div>

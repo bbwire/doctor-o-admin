@@ -107,8 +107,8 @@
             <h3 class="text-sm font-medium text-gray-700 dark:text-gray-300 mb-2">Top-up credit</h3>
             <p class="text-xs text-gray-500 dark:text-gray-400 mb-3">Add wallet credit for this patient (testing / before payment integration).</p>
             <form class="flex flex-wrap items-end gap-2" @submit.prevent="submitTopUp">
-              <UFormGroup label="Amount (UGX)" class="min-w-[120px]">
-                <UInput v-model.number="topUpAmount" type="number" min="1" step="1" placeholder="e.g. 10000" />
+              <UFormGroup label="Amount (UGX)" class="min-w-[10rem]">
+                <MoneyInput v-model="topUpAmount" placeholder="10,000" />
               </UFormGroup>
               <UButton type="submit" :loading="topUpLoading">
                 Add credit

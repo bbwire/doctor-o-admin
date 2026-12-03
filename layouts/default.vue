@@ -342,7 +342,7 @@ async function confirmSignOut () {
   signingOut.value = true
   try {
     await logout()
-    await router.push('/login')
+    await router.push('/auth/login')
   } finally {
     signingOut.value = false
   }
@@ -417,7 +417,7 @@ watch(user, (u) => {
       onIdle: () => {
         clearAuth()
         toast.add({ title: 'Session expired', description: 'Please sign in again.', color: 'amber' })
-        navigateTo('/login')
+        navigateTo('/auth/login')
       }
     })
     stopIdle = start()

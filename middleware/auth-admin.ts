@@ -8,7 +8,7 @@ export default defineNuxtRouteMiddleware(async (to) => {
   const portalRoles = ['admin', 'super_admin', 'receptionist']
   if (!user.value || !portalRoles.includes(user.value.role)) {
     clearAuth()
-    return navigateTo('/login')
+    return navigateTo('/auth/login')
   }
 
   if (user.value.role === 'receptionist' && !isReceptionPath(to.path)) {
