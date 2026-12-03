@@ -157,6 +157,52 @@
           </div>
         </UForm>
       </UCard>
+
+      <UCard
+        v-if="!editing"
+        :ui="{ background: 'bg-white dark:bg-gray-900', ring: 'ring-1 ring-gray-200 dark:ring-gray-800' }"
+      >
+        <div class="mb-4 flex flex-wrap items-end justify-between gap-3">
+          <div>
+            <h2 class="text-lg font-semibold text-gray-900 dark:text-white">
+              Message patient
+            </h2>
+            <p class="text-sm text-gray-500 dark:text-gray-400">
+              Text {{ user.name }} about one of their consultations. They can reply in the app.
+            </p>
+          </div>
+        </div>
+        <p v-if="consultationsLoading" class="text-sm text-gray-500">Loading consultations…</p>
+        <p v-else-if="!consultations.length" class="text-sm text-gray-500 dark:text-gray-400">
+          This patient has no consultations yet.
+        </p>
+        <div v-else class="grid items-start gap-4 lg:grid-cols-[16rem_minmax(0,1fr)]">
+          <div class="flex gap-2 overflow-x-auto lg:flex-col lg:overflow-visible">
+            <button
+              v-for="item in consultations"
+              :key="item.id"
+              type="button"
+              class="min-w-[12rem] rounded-xl border px-3 py-2 text-left lg:min-w-0"
+              :class="selectedConsultationId === item.id
+                ? 'border-primary-500 bg-primary-50 dark:bg-primary-950/40'
+                : 'border-gray-200 bg-white hover:bg-gray-50 dark:border-gray-800 dark:bg-gray-900 dark:hover:bg-gray-800'"
+              @click="selectedConsultationId = item.id"
+            >
+              <p class="text-sm font-semibold text-gray-900 dark:text-white">
+                {{ item.consultation_number || `Consultation ${item.id}` }}
+              </p>
+              <p class="mt-0.5 text-xs capitalize text-gray-500 dark:text-gray-400">
+                {{ item.status }} · {{ item.consultation_type }}
+              </p>
+            </button>
+          </div>
+          <ReceptionChat
+            v-if="selectedConsultationId"
+            :consultation-id="selectedConsultationId"
+            :patient-name="user.name"
+          />
+        </div>
+      </UCard>
     </template>
 
     <div v-else-if="!loading" class="rounded-lg border border-gray-200 bg-white p-8 text-center dark:border-gray-800 dark:bg-gray-900">
@@ -194,6 +240,9 @@ const saving = ref(false)
 const topUpAmount = ref(null)
 const topUpLoading = ref(false)
 const topUpError = ref('')
+const consultations = ref([])
+const consultationsLoading = ref(false)
+const selectedConsultationId = ref(null)
 
 function formatUgx (value) {
   return new Intl.NumberFormat('en-UG', { style: 'currency', currency: 'UGX', minimumFractionDigits: 0, maximumFractionDigits: 0 }).format(Number(value) ?? 0)
@@ -228,11 +277,27 @@ async function fetchUser () {
     }
     user.value = u
     syncFormFromUser()
+    await fetchConsultations()
   } catch (e) {
     errorMessage.value = e?.data?.message || 'Failed to load patient.'
     user.value = null
   } finally {
     loading.value = false
+  }
+}
+
+async function fetchConsultations () {
+  consultationsLoading.value = true
+  try {
+    const res = await get(`admin/patients/${userId.value}/consultations`)
+    consultations.value = Array.isArray(res?.data) ? res.data : []
+    if (!consultations.value.some(item => item.id === selectedConsultationId.value)) {
+      selectedConsultationId.value = consultations.value[0]?.id ?? null
+    }
+  } catch {
+    consultations.value = []
+  } finally {
+    consultationsLoading.value = false
   }
 }
 

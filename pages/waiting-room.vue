@@ -36,9 +36,14 @@
           {{ row.metadata?.requested_category || '—' }}
         </template>
         <template #actions-data="{ row }">
-          <UButton size="sm" icon="i-lucide-link" @click="openLink(row)">
-            Link doctor
-          </UButton>
+          <div class="flex flex-wrap gap-2">
+            <UButton size="sm" icon="i-lucide-message-square" variant="soft" @click="openChat(row)">
+              Message
+            </UButton>
+            <UButton size="sm" icon="i-lucide-link" @click="openLink(row)">
+              Link doctor
+            </UButton>
+          </div>
         </template>
       </UTable>
 
@@ -46,6 +51,26 @@
         <UPagination v-model="page" :total="total" :page-size="pageSize" />
       </div>
     </UCard>
+
+    <UModal v-model="chatOpen" :ui="{ width: 'sm:max-w-lg' }">
+      <template #content>
+      <div class="space-y-3 p-4">
+        <div>
+          <h3 class="text-lg font-semibold text-gray-900 dark:text-white">
+            Message {{ chatTarget?.patient?.name || 'patient' }}
+          </h3>
+          <p class="text-sm text-gray-500 dark:text-gray-400">
+            The patient sees this in their consultation chat and can reply.
+          </p>
+        </div>
+        <ReceptionChat
+          v-if="chatTarget"
+          :consultation-id="chatTarget.id"
+          :patient-name="chatTarget.patient?.name || ''"
+        />
+      </div>
+      </template>
+    </UModal>
 
     <UModal v-model="linkModalOpen">
       <template #content>
@@ -91,6 +116,8 @@ const rows = ref([])
 const total = ref(0)
 const errorMessage = ref('')
 const linkModalOpen = ref(false)
+const chatOpen = ref(false)
+const chatTarget = ref(null)
 const selected = ref(null)
 const doctorId = ref(null)
 const doctorOptions = ref([])
@@ -129,6 +156,11 @@ async function fetchList () {
   } finally {
     loading.value = false
   }
+}
+
+function openChat (row) {
+  chatTarget.value = row
+  chatOpen.value = true
 }
 
 async function openLink (row) {
