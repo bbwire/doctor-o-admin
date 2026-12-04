@@ -9,7 +9,7 @@
           Bank reconciliation
         </h1>
         <p class="text-gray-600 dark:text-gray-300">
-          Compare completed Pesapal receipts with the deposits that reached the bank. Enter each bank figure from the statement.
+          Compare completed Pesapal receipts with the deposits on each bank account. Add the bank, then enter the figures from that statement.
         </p>
       </div>
     </div>
@@ -32,6 +32,17 @@
           <span class="mb-1 block font-medium text-gray-700 dark:text-gray-300">To</span>
           <input v-model="to" type="date" required class="rounded-lg border border-gray-300 bg-white px-3 py-2 text-sm text-gray-900 dark:border-gray-700 dark:bg-gray-950 dark:text-white">
         </label>
+        <label class="min-w-[12rem] flex-1 text-sm">
+          <span class="mb-1 block font-medium text-gray-700 dark:text-gray-300">Bank</span>
+          <select v-model="bankAccountId" class="w-full rounded-lg border border-gray-300 bg-white px-3 py-2 text-sm text-gray-900 dark:border-gray-700 dark:bg-gray-950 dark:text-white" @change="load">
+            <option value="">
+              All banks
+            </option>
+            <option v-for="account in banks" :key="account.id" :value="String(account.id)">
+              {{ accountLabel(account) }}
+            </option>
+          </select>
+        </label>
         <UButton type="submit" :loading="loading">
           Load
         </UButton>
@@ -49,7 +60,7 @@
         </p>
       </UCard>
       <UCard :ui="{ background: 'bg-white dark:bg-gray-900', ring: 'ring-1 ring-gray-200 dark:ring-gray-800' }">
-        <p class="text-sm font-medium text-gray-600 dark:text-gray-400">Bank deposits</p>
+        <p class="text-sm font-medium text-gray-600 dark:text-gray-400">{{ selectedBank ? accountLabel(selectedBank) : 'Bank deposits' }}</p>
         <p class="mt-1 text-2xl font-bold text-gray-900 dark:text-white">
           {{ formatMoney(summary.bank_total) }}
         </p>
@@ -114,7 +125,7 @@
                   Match to a bank deposit
                 </option>
                 <option v-for="line in bankTransactions" :key="line.id" :value="String(line.id)">
-                  {{ line.transacted_on }} · {{ line.description }} · {{ formatMoney(line.amount) }}
+                  {{ line.bank?.name || 'Bank' }} · {{ line.transacted_on }} · {{ line.description }} · {{ formatMoney(line.amount) }}
                 </option>
               </select>
               <UButton size="xs" :disabled="!matchChoice[receipt.id]" :loading="actingKey === `match-${receipt.id}`" @click="matchReceipt(receipt)">
@@ -128,9 +139,64 @@
       <div class="space-y-6">
         <UCard :ui="{ background: 'bg-white dark:bg-gray-900', ring: 'ring-1 ring-gray-200 dark:ring-gray-800' }">
           <h2 class="text-lg font-semibold text-gray-900 dark:text-white">
+            Banks
+          </h2>
+          <p v-if="!banks.length" class="mt-2 text-sm text-gray-500 dark:text-gray-400">
+            Add each bank account the Pesapal settlements land in.
+          </p>
+          <ul v-else class="mt-3 divide-y divide-gray-100 dark:divide-gray-800">
+            <li v-for="account in banks" :key="account.id" class="flex items-center justify-between gap-3 py-2">
+              <div class="min-w-0">
+                <p class="font-medium text-gray-900 dark:text-white">
+                  {{ account.name }}
+                </p>
+                <p class="text-xs text-gray-500 dark:text-gray-400">
+                  {{ account.account_number || 'No account number' }} · {{ formatMoney(account.deposit_total) }} this period
+                </p>
+              </div>
+              <UButton
+                v-if="!account.deposit_count"
+                size="xs"
+                variant="ghost"
+                color="gray"
+                :loading="actingKey === `bank-${account.id}`"
+                @click="removeBank(account)"
+              >
+                Remove
+              </UButton>
+            </li>
+          </ul>
+          <form class="mt-4 grid gap-3 sm:grid-cols-[1fr_1fr_auto] sm:items-end" @submit.prevent="addBank">
+            <label class="text-sm">
+              <span class="mb-1 block font-medium text-gray-700 dark:text-gray-300">Bank name</span>
+              <input v-model="bankForm.name" type="text" required maxlength="120" placeholder="Stanbic" class="w-full rounded-lg border border-gray-300 bg-white px-3 py-2 text-sm text-gray-900 dark:border-gray-700 dark:bg-gray-950 dark:text-white">
+            </label>
+            <label class="text-sm">
+              <span class="mb-1 block font-medium text-gray-700 dark:text-gray-300">Account number</span>
+              <input v-model="bankForm.account_number" type="text" maxlength="40" placeholder="Optional" class="w-full rounded-lg border border-gray-300 bg-white px-3 py-2 text-sm text-gray-900 dark:border-gray-700 dark:bg-gray-950 dark:text-white">
+            </label>
+            <UButton type="submit" :loading="savingBank">
+              Add bank
+            </UButton>
+          </form>
+        </UCard>
+
+        <UCard :ui="{ background: 'bg-white dark:bg-gray-900', ring: 'ring-1 ring-gray-200 dark:ring-gray-800' }">
+          <h2 class="text-lg font-semibold text-gray-900 dark:text-white">
             Add a bank deposit
           </h2>
           <form class="mt-4 grid gap-3 sm:grid-cols-2" @submit.prevent="addDeposit">
+            <label class="text-sm sm:col-span-2">
+              <span class="mb-1 block font-medium text-gray-700 dark:text-gray-300">Bank</span>
+              <select v-model="form.bank_account_id" required class="w-full rounded-lg border border-gray-300 bg-white px-3 py-2 text-sm text-gray-900 dark:border-gray-700 dark:bg-gray-950 dark:text-white">
+                <option value="" disabled>
+                  Choose the bank
+                </option>
+                <option v-for="account in banks" :key="account.id" :value="String(account.id)">
+                  {{ accountLabel(account) }}
+                </option>
+              </select>
+            </label>
             <label class="text-sm">
               <span class="mb-1 block font-medium text-gray-700 dark:text-gray-300">Date</span>
               <input v-model="form.transacted_on" type="date" required class="w-full rounded-lg border border-gray-300 bg-white px-3 py-2 text-sm text-gray-900 dark:border-gray-700 dark:bg-gray-950 dark:text-white">
@@ -176,10 +242,11 @@
               <div class="flex items-start justify-between gap-3">
                 <div class="min-w-0">
                   <p class="font-medium text-gray-900 dark:text-white">
-                    {{ line.description }}
+                    {{ line.bank?.name || 'Bank' }} · {{ line.description }}
                   </p>
                   <p class="text-xs text-gray-500 dark:text-gray-400">
                     {{ line.transacted_on }}
+                    <span v-if="line.bank?.account_number"> · {{ line.bank.account_number }}</span>
                     <span v-if="line.reference"> · {{ line.reference }}</span>
                   </p>
                   <p v-if="line.notes" class="mt-1 text-xs text-gray-500 dark:text-gray-400">
@@ -229,9 +296,12 @@ const from = ref(isoDate(new Date(today.getFullYear(), today.getMonth(), 1)))
 const to = ref(isoDate(today))
 const loading = ref(true)
 const saving = ref(false)
+const savingBank = ref(false)
 const errorMessage = ref('')
 const actingKey = ref('')
+const bankAccountId = ref('')
 const receipts = ref([])
+const banks = ref([])
 const bankTransactions = ref([])
 const matchChoice = reactive({})
 const summary = ref({
@@ -246,12 +316,23 @@ const summary = ref({
   unmatched_bank_count: 0
 })
 const form = reactive({
+  bank_account_id: '',
   transacted_on: isoDate(today),
   amount: '',
   description: 'Pesapal settlement',
   reference: '',
   notes: ''
 })
+const bankForm = reactive({
+  name: '',
+  account_number: ''
+})
+
+const selectedBank = computed(() => banks.value.find((account) => String(account.id) === String(bankAccountId.value)) || null)
+
+function accountLabel (account) {
+  return account?.account_number ? `${account.name} · ${account.account_number}` : account?.name || 'Bank'
+}
 
 function formatMoney (value) {
   return new Intl.NumberFormat('en-UG', { style: 'currency', currency: 'UGX', minimumFractionDigits: 0, maximumFractionDigits: 0 }).format(Number(value) || 0)
@@ -263,18 +344,25 @@ function formatWhen (value) {
 
 function bankLabel (id) {
   const line = bankTransactions.value.find((item) => item.id === id)
-  return line ? `${line.transacted_on} · ${line.description}` : 'a bank deposit'
+  if (!line) return 'a bank deposit'
+  return [line.transacted_on, line.bank?.name, line.description].filter(Boolean).join(' · ')
 }
 
 async function load () {
   loading.value = true
   errorMessage.value = ''
   try {
-    const res = await get('admin/finance/reconciliation', { query: { from: from.value, to: to.value } })
+    const query = { from: from.value, to: to.value }
+    if (bankAccountId.value) query.bank_account_id = String(bankAccountId.value)
+    const res = await get('admin/finance/reconciliation', { query })
     const data = res?.data || {}
     receipts.value = Array.isArray(data.receipts) ? data.receipts : []
+    banks.value = Array.isArray(data.bank_accounts) ? data.bank_accounts : []
     bankTransactions.value = Array.isArray(data.bank_transactions) ? data.bank_transactions : []
     summary.value = { ...summary.value, ...(data.summary || {}) }
+    if (!form.bank_account_id && banks.value.length === 1) {
+      form.bank_account_id = String(banks.value[0].id)
+    }
   } catch (error) {
     errorMessage.value = error?.data?.message || 'Unable to load the reconciliation.'
   } finally {
@@ -286,6 +374,7 @@ async function addDeposit () {
   saving.value = true
   try {
     await post('admin/finance/bank-transactions', {
+      bank_account_id: Number(form.bank_account_id),
       transacted_on: form.transacted_on,
       amount: Number(form.amount),
       description: form.description,
@@ -301,10 +390,47 @@ async function addDeposit () {
     await load()
   } catch (error) {
     const errors = error?.data?.errors || {}
-    const message = errors.amount?.[0] || errors.description?.[0] || errors.transacted_on?.[0] || error?.data?.message
+    const message = errors.bank_account_id?.[0] || errors.amount?.[0] || errors.description?.[0] || errors.transacted_on?.[0] || error?.data?.message
     toast.add({ title: 'Could not save the bank figure', description: message || 'Try again.', color: 'red' })
   } finally {
     saving.value = false
+  }
+}
+
+async function addBank () {
+  savingBank.value = true
+  try {
+    const res = await post('admin/finance/bank-accounts', {
+      name: bankForm.name,
+      account_number: bankForm.account_number || null
+    })
+    form.bank_account_id = String(res?.data?.id || '')
+    bankAccountId.value = form.bank_account_id
+    bankForm.name = ''
+    bankForm.account_number = ''
+    toast.add({ title: 'Bank added', color: 'green' })
+    await load()
+  } catch (error) {
+    const message = error?.data?.errors?.name?.[0] || error?.data?.message
+    toast.add({ title: 'Could not add the bank', description: message || 'Try again.', color: 'red' })
+  } finally {
+    savingBank.value = false
+  }
+}
+
+async function removeBank (account) {
+  actingKey.value = `bank-${account.id}`
+  try {
+    await del(`admin/finance/bank-accounts/${account.id}`)
+    if (String(bankAccountId.value) === String(account.id)) bankAccountId.value = ''
+    if (String(form.bank_account_id) === String(account.id)) form.bank_account_id = ''
+    toast.add({ title: 'Bank removed', color: 'green' })
+    await load()
+  } catch (error) {
+    const message = error?.data?.errors?.bank_account?.[0] || error?.data?.message
+    toast.add({ title: 'Could not remove the bank', description: message || 'Try again.', color: 'red' })
+  } finally {
+    actingKey.value = ''
   }
 }
 
