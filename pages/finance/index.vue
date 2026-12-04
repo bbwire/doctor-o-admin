@@ -22,22 +22,40 @@
     </div>
 
     <template v-else>
-      <NuxtLink to="/finance/payout-requests" class="block">
-        <UCard :ui="{ background: 'bg-white dark:bg-gray-900', ring: 'ring-1 ring-gray-200 dark:ring-gray-800' }" class="transition hover:shadow-lg">
-          <div class="flex flex-wrap items-center justify-between gap-3">
-            <div>
-              <p class="text-sm font-medium text-gray-600 dark:text-gray-400">Payment requests</p>
-              <p class="mt-1 text-2xl font-bold text-gray-900 dark:text-white">
-                {{ summary.pending_payout_count || 0 }} waiting
-              </p>
-              <p class="mt-1 text-sm text-gray-500 dark:text-gray-400">
-                {{ formatMoney(summary.pending_payout_amount) }} to approve
-              </p>
+      <div class="grid gap-4 lg:grid-cols-2">
+        <NuxtLink to="/finance/payout-requests" class="block">
+          <UCard :ui="{ background: 'bg-white dark:bg-gray-900', ring: 'ring-1 ring-gray-200 dark:ring-gray-800' }" class="h-full transition hover:shadow-lg">
+            <div class="flex flex-wrap items-center justify-between gap-3">
+              <div>
+                <p class="text-sm font-medium text-gray-600 dark:text-gray-400">Payment requests</p>
+                <p class="mt-1 text-2xl font-bold text-gray-900 dark:text-white">
+                  {{ summary.pending_payout_count || 0 }} waiting
+                </p>
+                <p class="mt-1 text-sm text-gray-500 dark:text-gray-400">
+                  {{ formatMoney(summary.pending_payout_amount) }} to approve
+                </p>
+              </div>
+              <span class="text-sm font-medium text-primary-600 dark:text-primary-400">Review</span>
             </div>
-            <span class="text-sm font-medium text-primary-600 dark:text-primary-400">Review</span>
-          </div>
-        </UCard>
-      </NuxtLink>
+          </UCard>
+        </NuxtLink>
+        <NuxtLink to="/finance/reconciliation" class="block">
+          <UCard :ui="{ background: 'bg-white dark:bg-gray-900', ring: 'ring-1 ring-gray-200 dark:ring-gray-800' }" class="h-full transition hover:shadow-lg">
+            <div class="flex flex-wrap items-center justify-between gap-3">
+              <div>
+                <p class="text-sm font-medium text-gray-600 dark:text-gray-400">Bank reconciliation</p>
+                <p class="mt-1 text-lg font-semibold text-gray-900 dark:text-white">
+                  Pesapal receipts against the bank
+                </p>
+                <p class="mt-1 text-sm text-gray-500 dark:text-gray-400">
+                  Enter bank deposits from the statement
+                </p>
+              </div>
+              <span class="text-sm font-medium text-primary-600 dark:text-primary-400">Open</span>
+            </div>
+          </UCard>
+        </NuxtLink>
+      </div>
 
       <div class="grid gap-4 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-5">
         <UCard @click="navigateToTopUps" :ui="{ background: 'bg-white dark:bg-gray-900', ring: 'ring-1 ring-gray-200 dark:ring-gray-800' }" class="cursor-pointer hover:shadow-lg transition-shadow">

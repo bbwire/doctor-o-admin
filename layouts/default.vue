@@ -176,6 +176,17 @@
               Payment requests
             </NuxtLink>
           </li>
+          <li v-if="can('manage_finance')">
+            <NuxtLink
+              to="/finance/reconciliation"
+              class="flex items-center gap-3 rounded-xl px-3 py-2.5 text-sm font-medium transition-colors"
+              :class="navLinkClass('/finance/reconciliation')"
+              @click="sidebarOpen = false"
+            >
+              <UIcon name="i-lucide-scale" class="h-4 w-4 shrink-0" />
+              Bank reconciliation
+            </NuxtLink>
+          </li>
           <li v-if="can('manage_settings')">
             <NuxtLink
               to="/settings"
@@ -371,8 +382,10 @@ const NAV_LINK_ACTIVE = 'bg-primary-50 text-primary-700 dark:bg-primary-900/25 d
 const NAV_LINK_INACTIVE = 'text-gray-600 hover:bg-gray-100 hover:text-gray-900 dark:text-gray-400 dark:hover:bg-gray-800 dark:hover:text-gray-200'
 function navLinkClass (path) {
   if (path === '/finance') {
-    const onOtherFinance = route.path === '/finance' || (route.path.startsWith('/finance/') && !route.path.startsWith('/finance/payout-requests'))
-    return onOtherFinance ? NAV_LINK_ACTIVE : NAV_LINK_INACTIVE
+    const ownPages = ['/finance/payout-requests', '/finance/reconciliation']
+    const onOwnPage = ownPages.some((item) => route.path === item || route.path.startsWith(`${item}/`))
+    const onFinance = route.path === '/finance' || route.path.startsWith('/finance/')
+    return onFinance && !onOwnPage ? NAV_LINK_ACTIVE : NAV_LINK_INACTIVE
   }
   return isActive(path) ? NAV_LINK_ACTIVE : NAV_LINK_INACTIVE
 }
@@ -391,6 +404,7 @@ const currentPageTitle = computed(() => {
   if (path.startsWith('/prescriptions')) return 'Prescriptions'
   if (path.startsWith('/notifications')) return 'Notifications'
   if (path.startsWith('/finance/payout-requests')) return 'Payment requests'
+  if (path.startsWith('/finance/reconciliation')) return 'Bank reconciliation'
   if (path.startsWith('/finance')) return 'Finance'
   if (path.startsWith('/audit-trail')) return 'Audit trail'
   if (path.startsWith('/settings')) return 'Settings'
